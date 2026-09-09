@@ -10,11 +10,24 @@ jobs:
     steps:
       - uses: actions/checkout@v4
 
-      - name: Debug
+      - name: Debug pipe
         run: |
-          cat /root/.pi/agent/settings.json
-          cat /root/.pi/agent/models.json
-          pi --list-models
+          echo "--- jq version ---"
+          jq --version
+
+          echo "--- filter file exists? ---"
+          cat .gitea/workflows/output_filter.jq
+
+          echo "--- jq -j supported? ---"
+          echo '{"type":"message_update","assistantMessageEvent":{"type":"thinking_start"}}' | jq -j -f .gitea/workflows/output_filter.jq
+
+          echo "--- pi produces stdout in pipe? ---"
+          pi -p --mode json "Say hi" 2>&1 | head -5
+
+          echo "--- full chain ---"
+          pi -p --mode json "Say hi" 2>&1 | jq -j -f .gitea/workflows/output_filter.jq
+
+          echo "--- done ---"
 
       - name: Respond
         run: |

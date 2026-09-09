@@ -20,4 +20,4 @@ jobs:
 
           User asked: ${PROMPT}
 
-          Help them concisely. If it's a command, do it. If you ended work with new commit, push the work and create a PR if it dont exist yet and report back in the comment. Reference specific files and line numbers where relevant." | jq -j -f .gitea/workflows/output_filter.jq
+          Help them concisely. If it's a command, do it. If you ended work with new commit, push the work and create a PR if it dont exist yet and report back in the comment. Reference specific files and line numbers where relevant." 2>&1 | jq -j -f .gitea/workflows/output_filter.jq

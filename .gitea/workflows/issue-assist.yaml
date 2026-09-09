@@ -10,9 +10,10 @@ jobs:
     steps:
       - uses: actions/checkout@v4
 
-      - name: Respond
+      - name: Debug real prompt
         run: |
           PROMPT=$(echo "${{ gitea.event.comment.body }}" | sed 's/@pi[[:space:]]*//')
+          echo "PROMPT=[$PROMPT]"
 
           pi -p --mode json "You are assisting with issue #${{ gitea.event.issue.number }}:
           Title: ${{ gitea.event.issue.title }}
@@ -20,4 +21,17 @@ jobs:
 
           User asked: ${PROMPT}
 
-          Help them concisely. If it's a command, do it. If you ended work with new commit, push the work and create a PR if it dont exist yet and report back in the comment. Reference specific files and line numbers where relevant." 2>&1 | jq -j -f .gitea/workflows/output_filter.jq
+          Help them concisely." > /tmp/pi_out.txt 2> /tmp/pi_err.txt
+          echo "pi exit code: $?"
+
+          echo "--- stdout (first 10 lines) ---"
+          head -10 /tmp/pi_out.txt
+
+          echo "--- stderr (first 10 lines) ---"
+          head -10 /tmp/pi_err.txt
+
+          echo "--- stdout line count ---"
+          wc -l /tmp/pi_out.txt
+
+          echo "--- stderr line count ---"
+          wc -l /tmp/pi_err.txt

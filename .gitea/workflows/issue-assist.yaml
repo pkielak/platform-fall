@@ -10,29 +10,14 @@ jobs:
     steps:
       - uses: actions/checkout@v4
 
-      - name: Debug pipe
-        run: |
-          echo "--- jq version ---"
-          jq --version
-
-          echo "--- filter file exists? ---"
-          cat .gitea/workflows/output_filter.jq
-
-          echo "--- jq -j supported? ---"
-          echo '{"type":"message_update","assistantMessageEvent":{"type":"thinking_start"}}' | jq -j -f .gitea/workflows/output_filter.jq
-
-          echo "--- pi produces stdout in pipe? ---"
-          pi -p --mode json "Say hi" 2>&1 | head -5
-
-          echo "--- full chain ---"
-          pi -p --mode json "Say hi" 2>&1 | jq -j -f .gitea/workflows/output_filter.jq
-
-          echo "--- done ---"
-
       - name: Respond
         run: |
-          USER_ASK=$(echo "${{ gitea.event.comment.body }}" | sed 's/@pi[[:space:]]*//')
+          PROMPT=$(echo "${{ gitea.event.comment.body }}" | sed 's/@pi[[:space:]]*//')
 
-          PROMPT="You are assisting with issue #${{ gitea.event.issue.number }}. Title: ${{ gitea.event.issue.title }}. Body: ${{ gitea.event.issue.body }}. User asked: ${USER_ASK}. Help them concisely. If it's a command, do it. If you ended work with new commit, push the work and create a PR if it dont exist yet and report back in the comment. Reference specific files and line numbers where relevant."
+          pi -p --mode json "You are assisting with issue #${{ gitea.event.issue.number }}:
+          Title: ${{ gitea.event.issue.title }}
+          Body: ${{ gitea.event.issue.body }}
 
-          pi -p --mode json "${PROMPT}"
+          User asked: ${PROMPT}
+
+          Help them concisely. If it's a command, do it. If you ended work with new commit, push the work and create a PR if it dont exist yet and report back in the comment. Reference specific files and line numbers where relevant." | jq -j -f .gitea/workflows/output_filter.jq

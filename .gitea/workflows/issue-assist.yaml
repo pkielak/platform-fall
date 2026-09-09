@@ -20,7 +20,7 @@ jobs:
         run: |
           PROMPT=$(echo "${{ gitea.event.comment.body }}" | sed 's/@pi[[:space:]]*//')
 
-          pi -p --mode json "You are assisting with issue #${{ gitea.event.issue.number }}:
+          pi --mode json "You are assisting with issue #${{ gitea.event.issue.number }}:
           Title: ${{ gitea.event.issue.title }}
           Body: ${{ gitea.event.issue.body }}
 

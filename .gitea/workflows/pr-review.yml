@@ -1,0 +1,22 @@
+name: PR Review Assist
+on:
+  pull_request_review:
+    types: [submitted]
+
+jobs:
+  assist:
+    runs-on: pi-sandbox
+    # Only react to reviews that actually contain feedback, and ignore our own reviews
+    if: gitea.event.review.body != ''
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Address review feedback
+        run: |
+          REVIEW=$(echo "${{ gitea.event.review.body }}" | head -c 4000)
+          pi -p --mode json "You are addressing review feedback on PR #${{ gitea.event.pull_request.number }}: '${{ gitea.event.pull_request.title }}' (branch: ${{ gitea.event.pull_request.head.ref }}).
+
+          Reviewer feedback:
+          ${REVIEW}
+
+          Address every point in the review. Make the requested code changes, commit, check if branch needs rebase and push (force with lease if needed) to the same branch. If a point is already handled or you disagree, explain why in a PR comment instead. Reference specific files and line numbers." 2>&1 | jq -j -f .gitea/workflows/output_filter.jq

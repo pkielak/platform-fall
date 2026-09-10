@@ -1,22 +1,23 @@
 name: PR Review Assist
 on:
-  pull_request_review:
-    types: [submitted]
+  pull_request_review_comment:
+    types: [created]
 
 jobs:
   assist:
     runs-on: pi-sandbox
     # Only react to reviews that actually contain feedback, and ignore our own reviews
-    if: gitea.event.review.body != ''
+    if: gitea.event.is_pull || gitea.event_name == 'pull_request_review_comment'
     steps:
       - uses: actions/checkout@v4
 
-      - name: Address review feedback
+      - name: Respond
         run: |
-          REVIEW=$(echo "${{ gitea.event.review.body }}" | head -c 4000)
-          pi -p --mode json "You are addressing review feedback on PR #${{ gitea.event.pull_request.number }}: '${{ gitea.event.pull_request.title }}' (branch: ${{ gitea.event.pull_request.head.ref }}).
-
-          Reviewer feedback:
-          ${REVIEW}
-
-          Address every point in the review. Make the requested code changes, commit, check if branch needs rebase and push (force with lease if needed) to the same branch. If a point is already handled or you disagree, explain why in a PR comment instead. Reference specific files and line numbers." 2>&1 | jq -j -f .gitea/workflows/output_filter.jq
+          if [ "${{ gitea.event_name }}" = "pull_request_review_comment" ]; then
+            PROMPT=$(echo "${{ gitea.event.comment.body }}" | head -c 4000)
+            CONTEXT="Inline comment on ${{ gitea.event.comment.path }}:${{ gitea.event.comment.line }} in PR #${{ gitea.event.issue.number }}"
+          else
+            PROMPT=$(echo "${{ gitea.event.comment.body }}" | head -c 4000)
+            CONTEXT="PR #${{ gitea.event.issue.number }}: '${{ gitea.event.issue.title }}'"
+          fi
+          pi -p --mode json "You are assisting with ${CONTEXT}. User commented: \"${PROMPT}\". Address it concisely. If code changes are needed, make them, commit, check if branch needs rebasing and push (with lease if needed) to the same branch. Reference specific files and line numbers." 2>&1 | jq -j -f .gitea/workflows/output_filter.jq

@@ -1,23 +1,25 @@
 name: PR Review Assist
 on:
+  issue_comment:
+    types: [created]
   pull_request_review_comment:
     types: [created]
 
 jobs:
   assist:
     runs-on: pi-sandbox
-    # Only react to reviews that actually contain feedback, and ignore our own reviews
-    if: gitea.event.is_pull || gitea.event_name == 'pull_request_review_comment'
+    # issue_comment → must be a PR; review_comment → always a PR
+    # exclude our own bot to prevent loops
+    if: gitea.actor != 'pi' && (gitea.event_name != 'issue_comment' || gitea.event.is_pull)
     steps:
       - uses: actions/checkout@v4
 
       - name: Respond
         run: |
+          PROMPT=$(echo "${{ gitea.event.comment.body }}" | head -c 4000)
           if [ "${{ gitea.event_name }}" = "pull_request_review_comment" ]; then
-            PROMPT=$(echo "${{ gitea.event.comment.body }}" | head -c 4000)
-            CONTEXT="Inline comment on ${{ gitea.event.comment.path }}:${{ gitea.event.comment.line }} in PR #${{ gitea.event.issue.number }}"
+            CONTEXT="inline review comment on ${{ gitea.event.comment.path }}:${{ gitea.event.comment.line }} in PR #${{ gitea.event.issue.number }}: '${{ gitea.event.issue.title }}'"
           else
-            PROMPT=$(echo "${{ gitea.event.comment.body }}" | head -c 4000)
             CONTEXT="PR #${{ gitea.event.issue.number }}: '${{ gitea.event.issue.title }}'"
           fi
-          pi -p --mode json "You are assisting with ${CONTEXT}. User commented: \"${PROMPT}\". Address it concisely. If code changes are needed, make them, commit, check if branch needs rebasing and push (with lease if needed) to the same branch. Reference specific files and line numbers." 2>&1 | jq -j -f .gitea/workflows/output_filter.jq
+          pi -p --mode json "You are assisting with ${CONTEXT} (branch: ${{ gitea.head_ref }}). User said: \"${PROMPT}\". Address it concisely. If code changes are needed, make them, commit, check if the branch needs rebasing, and push (with --force-with-lease if needed) to the same branch. Reference specific files and line numbers." 2>&1 | jq -j -f .gitea/workflows/output_filter.jq

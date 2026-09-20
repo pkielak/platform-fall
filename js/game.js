@@ -14,6 +14,7 @@ import { showGameOverScreen, resetSubmitFlag } from './leaderboard.js';
 import {
   inputLeft, inputRight, inputJump, inputRestart, keys,
 } from './input.js';
+import { sfxJump, sfxAirJump, sfxLanding, sfxLine, sfxPower } from './sound.js';
 
 // ─── Game State ─────────────────────────────────────────────
 
@@ -261,6 +262,7 @@ function clearCompleteRows() {
     }
   }
   if (cleared > 0) {
+    sfxLine();
     state.completions += cleared;
     // Bank line completions into the power bar (POWER_PER_LINE lines -> 1 segment)
     for (let i = 0; i < cleared; i++) {
@@ -268,6 +270,7 @@ function clearCompleteRows() {
       while (state.linePending >= POWER_PER_LINE && state.power < POWER_MAX) {
         state.linePending -= POWER_PER_LINE;
         state.power++;
+        sfxPower(); // filling one tile of the power bar
       }
     }
     // Repack: collect all non-empty rows, stack them from the bottom
@@ -315,10 +318,12 @@ export function update() {
       player.onGround = false;
       state.grounded = false;
       player.airJump = false;
+      sfxJump();
     } else if (!player.airJump && state.power > 0) {
       state.power--; // consume one tile of power
       player.airJump = true;
       player.vy = JUMP_V;
+      sfxAirJump();
     }
   }
   jumpPressed = inputJump();
@@ -343,7 +348,7 @@ export function update() {
       const resting = foot >= p.y - 0.1 && foot <= p.y + 0.1;
       if ((crossed || resting) &&
           player.x + PLAYER > p.x && player.x < p.x + p.w) {
-        if (!state.grounded) collectLastGround();
+        if (!state.grounded) { collectLastGround(); sfxLanding(); }
         player.y = p.y;
         player.vy = 0;
         player.onGround = true;

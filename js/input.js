@@ -1,5 +1,6 @@
 // ─── Input (keyboard, touch, gamepad) ───────────────────────
 import { elHints } from './dom.js';
+import { unlockAudio } from './sound.js';
 
 /**
  * Keyboard state map, keyed by `KeyboardEvent.code`.
@@ -20,6 +21,7 @@ window.addEventListener('keydown', e => {
   // without tracking specific elements). tagName check rather than
   // instanceof: no dependency on the class global existing in scope.
   if (e.target && e.target.tagName === 'INPUT') return;
+  unlockAudio(); // user gesture: create/resume the AudioContext
   keys[e.code] = true;
   if (PREVENT_CODES.has(e.code)) e.preventDefault();
 });
@@ -49,7 +51,7 @@ const touchState = { left: false, right: false, jump: false };
  */
 function bindTouch(id, prop) {
   const el = document.getElementById(id);
-  el.addEventListener('touchstart', e => { e.preventDefault(); touchState[prop] = true; });
+  el.addEventListener('touchstart', e => { e.preventDefault(); unlockAudio(); touchState[prop] = true; });
   el.addEventListener('touchend',   e => { e.preventDefault(); touchState[prop] = false; });
   el.addEventListener('touchcancel',e => { e.preventDefault(); touchState[prop] = false; });
 }

@@ -2,7 +2,7 @@
 import {
   MAP_W, UNIT_PX, CANVAS_H, GRAVITY, FRICTION, SPEED, MAX_SPEED,
   JUMP_V, PLAYER, PLAT_H, BUFFER, BAR_SLOTS, BAR_ROWS,
-  BAR_RESERVED, POWER_MAX, POWER_PER_LINE,
+  BAR_RESERVED, POWER_MAX, POWER_PER_LINE, TUTORIAL_PAUSE_TICKS,
 } from './constants.js';
 import { roll, widthRange, reachRange, randColor } from './dice.js';
 import { toScreenX, toScreenY } from './canvas.js';
@@ -11,6 +11,7 @@ import {
   elNameRow, elLeaderboard,
 } from './dom.js';
 import { showGameOverScreen, resetSubmitFlag } from './leaderboard.js';
+import { showTutorial, hideTutorial } from './tutorial.js';
 import {
   inputLeft, inputRight, inputJump, inputRestart, keys,
 } from './input.js';
@@ -37,6 +38,9 @@ import { sfxJump, sfxAirJump, sfxLanding, sfxLine, sfxPower } from './sound.js';
  *   lastGroundY: number,
  *   power: number,
  *   linePending: number,
+ *   paused: boolean,
+ *   pauseTicks: number,
+ *   tutorialChecked: boolean,
  * }}
  */
 export const state = {
@@ -51,6 +55,9 @@ export const state = {
   lastGroundY: 0,
   power: 0,
   linePending: 0,
+  paused: false,
+  pauseTicks: 0,
+  tutorialChecked: false,
 };
 
 /** Last power level rendered to the DOM (avoids redundant updates). */
@@ -82,6 +89,10 @@ export function init() {
   state.alive = true;
   state.grounded = false;
   state.lastGroundY = 0;
+  // One-time tutorial (power / double-jump) — never re-triggers in a session.
+  state.paused = false;
+  state.pauseTicks = 0;
+  state.tutorialChecked = false;
 
   // Bar (2D grid: rows × cols, row 0 = bottom)
   state.bar = { slots: Array.from({length: BAR_ROWS}, () => new Array(BAR_SLOTS).fill(null)), anims: [], falling: [] };
@@ -111,11 +122,28 @@ export function init() {
  */
 export function restart() {
   elDeath.style.display = 'none';
+  hideTutorial();
   elHints.style.opacity = '0.6';
   elNameRow.style.display = 'none';
   resetSubmitFlag();
   elLeaderboard.innerHTML = '';
   init();
+}
+
+/**
+ * Handler for the start/restart control (START / Restart buttons, R key,
+ * gamepad Start). While the tutorial overlay is shown the default
+ * start/restart behaviour is nullified: pressing start dismisses the
+ * tutorial and resumes the current game instead of resetting it.
+ * Outside the tutorial it restarts as usual.
+ */
+export function startOrContinue() {
+  if (state.paused) {
+    state.paused = false;
+    hideTutorial();
+  } else {
+    restart();
+  }
 }
 
 /**
@@ -291,7 +319,23 @@ function clearCompleteRows() {
  * platform regeneration, bar animations, and HUD updates.
  */
 export function update() {
-  if (inputRestart()) { keys['KeyR'] = false; restart(); }
+  // The start/restart control (R key / gamepad Start) does NOT restart the
+  // game while the tutorial is shown — it only dismisses the overlay and
+  // resumes play. Handled before the normal restart path so the default
+  // start/restart behaviour is nullified during the tutorial.
+  if (inputRestart()) { keys['KeyR'] = false; startOrContinue(); }
+  // One-time tutorial pause: freeze the simulation for a fixed number of
+  // ticks while the overlay is shown. The start control can cancel it
+  // early — handled above; other keys and pointer input are ignored until
+  // the countdown elapses. If the player dies on the same tick, end it at
+  // once.
+  if (state.paused) {
+    if (!state.alive || --state.pauseTicks <= 0) {
+      state.paused = false;
+      hideTutorial();
+    }
+    return;
+  }
   if (!state.alive) return;
 
   const player = state.player;
@@ -417,6 +461,26 @@ export function update() {
   if (state.power !== powerRendered) {
     powerCells.forEach((c, i) => c.classList.toggle('on', i < state.power));
     powerRendered = state.power;
+  }
+
+  // One-time tutorial: the first time POWER_PER_LINE lines are completed
+  // (the moment the player first gains power / a double jump).
+  if (state.alive && state.completions >= POWER_PER_LINE && !state.tutorialChecked) {
+    state.tutorialChecked = true;
+    maybeTutorial();
+  }
+}
+
+/**
+ * Triggers the one-time tutorial overlay and pauses the game for
+ * TUTORIAL_PAUSE_TICKS ticks. No-op if the tutorial was already shown
+ * (persisted across sessions) or the game is already paused.
+ */
+function maybeTutorial() {
+  if (state.paused) return;
+  if (showTutorial()) {
+    state.paused = true;
+    state.pauseTicks = TUTORIAL_PAUSE_TICKS;
   }
 }
 

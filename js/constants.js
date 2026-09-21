@@ -65,5 +65,8 @@ export const POWER_MAX      = 6;
 /** Number of line completions needed to gain one power segment. */
 export const POWER_PER_LINE = 4;
 
+/** Number of simulation ticks the one-time tutorial freezes the game for. */
+export const TUTORIAL_PAUSE_TICKS = 1800; // ~30s at the fixed 60Hz timestep
+
 /** Vertical space reserved at the bottom of the canvas for the bar (px). */
 export const BAR_RESERVED = BAR_ROW_H * BAR_ROWS + 16;

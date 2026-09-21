@@ -1,5 +1,5 @@
 // ─── Main: game loop + boot ─────────────────────────────────
-import { init, update, restart } from './game.js';
+import { init, update, startOrContinue } from './game.js';
 import { draw } from './render.js';
 import { reportFrameTime } from './canvas.js';
 import { pollGamepad } from './input.js';
@@ -8,8 +8,8 @@ import { elRestartBtn, elTouchRstBtn, elNameInput, elSubmitName, elBoot } from '
 import './pwa.js';
 
 // ─── UI bindings ────────────────────────────────────────────
-elRestartBtn.addEventListener('click', () => { restart(); });
-elTouchRstBtn.addEventListener('touchstart', e => { e.preventDefault(); restart(); });
+elRestartBtn.addEventListener('click', () => { startOrContinue(); });
+elTouchRstBtn.addEventListener('touchstart', e => { e.preventDefault(); startOrContinue(); });
 elSubmitName.addEventListener('click', submitName);
 elSubmitName.addEventListener('touchstart', e => { e.preventDefault(); submitName(); });
 elNameInput.addEventListener('keydown', e => { if (e.key === 'Enter') submitName(); });

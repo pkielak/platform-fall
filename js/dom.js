@@ -14,6 +14,10 @@ export const powerCells    = document.querySelectorAll('.p-cell');
 export const elBoot        = document.getElementById('boot');
 /** Game over overlay. */
 export const elDeath       = document.getElementById('death');
+/** One-time tutorial overlay (explains the power / double-jump mechanic). */
+export const elTutorial    = document.getElementById('tutorial');
+/** Tutorial overlay: "press ... to continue" hint (view-dependent). */
+export const elTutorialHint = document.getElementById('tutorial-hint');
 /** Game over overlay: completions value. */
 export const elDComp       = document.getElementById('d-completions');
 /** Game over overlay: max altitude value. */

@@ -7,7 +7,7 @@
 // just dismisses the tutorial and resumes play.
 // It is persisted via localStorage so it appears at most once across all
 // sessions.
-import { test, describe, beforeEach, expect } from 'vitest';
+import { test, describe, beforeEach, expect, vi } from 'vitest';
 import { init, update, restart, startOrContinue, state } from '../js/game.js';
 import { showTutorial, hideTutorial } from '../js/tutorial.js';
 import { elTutorial, elTutorialHint } from '../js/dom.js';
@@ -273,5 +273,31 @@ describe('tutorial cancel (start control only)', () => {
     update();
     expect(state.paused).toBe(false);
     expect(elTutorial.style.display).toBe('none');
+  });
+});
+
+describe('tutorial resilience (stale/mixed PWA shell)', () => {
+  /**
+   * Simulates the reported mobile crash: an old cached index.html (without
+   * the #tutorial element) served next to the new tutorial module, so the
+   * module sees null overlay elements. showTutorial() must be a safe no-op
+   * (returns false -> the game is NOT paused, nothing throws) and
+   * hideTutorial() must not throw (restart() must always complete).
+   */
+  test('missing overlay elements are handled without throwing or pausing', async () => {
+    const box = document.getElementById('tutorial');
+    const parent = box.parentNode;
+    const next = box.nextSibling;
+    box.remove(); // remove #tutorial (and the hint inside it)
+    vi.resetModules();
+    const { showTutorial, hideTutorial } = await import('../js/tutorial.js');
+
+    expect(showTutorial()).toBe(false); // not shown -> caller does not pause
+    expect(localStorage.getItem(TUTORIAL_KEY)).toBeNull(); // one-time flag not consumed
+    hideTutorial(); // must not throw on a missing element
+
+    // Restore the original DOM for any later tests.
+    parent.insertBefore(box, next);
+    vi.resetModules();
   });
 });

@@ -28,6 +28,11 @@ function setHintForView() {
  * @returns {boolean} True if the tutorial was shown (first time), false if it was already seen.
  */
 export function showTutorial() {
+  // Defensive: a stale/mixed PWA shell (old cached index.html served next
+  // to the new tutorial module) can leave the overlay elements missing.
+  // In that case do NOT show the tutorial — the caller only pauses the
+  // game when this returns true, so the simulation keeps running.
+  if (!elTutorial || !elTutorialHint) return false;
   try { if (localStorage.getItem(TUTORIAL_KEY) === '1') return false; } catch {}
   setHintForView();
   elTutorial.style.display = 'flex';
@@ -39,5 +44,8 @@ export function showTutorial() {
  * Hides the tutorial overlay (called when the pause ends or the game restarts).
  */
 export function hideTutorial() {
+  // No-op when the overlay element is missing (stale/mixed PWA shell) so
+  // restart() never throws and the game can always restart.
+  if (!elTutorial) return;
   elTutorial.style.display = 'none';
 }

@@ -7,7 +7,7 @@
  */
 
 /** Name of the versioned cache used for the app shell. */
-const CACHE = 'platform-fall-v21';
+const CACHE = 'platform-fall-v22';
 
 /** List of app shell resources precached during install. */
 const APP_SHELL = [
@@ -15,6 +15,7 @@ const APP_SHELL = [
   './js/main.js', './js/constants.js', './js/dice.js', './js/dom.js',
   './js/canvas.js', './js/render.js', './js/leaderboard.js',
   './js/input.js', './js/game.js', './js/pwa.js',
+  './js/tutorial.js', './js/sound.js',
 ];
 
 /**

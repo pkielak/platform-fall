@@ -75,6 +75,14 @@ let hudAlt = -1;
 const colCount = new Array(BAR_SLOTS).fill(0);
 /** Jump input state on the previous tick (edge detection). */
 let jumpPressed = false;
+/** Ticks a ground jump stays available after leaving a platform edge. */
+const COYOTE_TICKS = 3;
+/** Ticks a jump press made in the air is remembered before expiring. */
+const JUMP_BUFFER_TICKS = 3;
+/** Remaining coyote-time ticks (ground jump still allowed while > 0). */
+let coyoteTicks = 0;
+/** Remaining ticks a buffered jump press stays valid (consumed on landing). */
+let jumpBufferTicks = 0;
 
 /**
  * Initializes (or re-initializes) all game state: player, camera, bar,
@@ -100,6 +108,9 @@ export function init() {
   // Power bar (segments banked, 0..POWER_MAX) and pending lines toward the next segment.
   state.power = 0;
   state.linePending = 0;
+  // Jump-feel timers (coyote time + input buffering).
+  coyoteTicks = 0;
+  jumpBufferTicks = 0;
 
   // Platforms: ground + chain
   state.platforms = [];
@@ -355,22 +366,38 @@ export function update() {
   player.x += player.vx;
   player.x = Math.max(0, Math.min(MAP_W - PLAYER, player.x));
 
-  // Jump: ground jump is free; air jump (double jump) spends 1 power segment
-  if (inputJump() && !jumpPressed) {
-    if (player.onGround) {
-      player.vy = JUMP_V;
-      player.onGround = false;
-      state.grounded = false;
-      player.airJump = false;
-      sfxJump();
-    } else if (!player.airJump && state.power > 0) {
-      state.power--; // consume one tile of power
-      player.airJump = true;
-      player.vy = JUMP_V;
-      sfxAirJump();
-    }
+  // Jump-feel: coyote time + input buffering. A "ground jump" is allowed
+  // while grounded OR within COYOTE_TICKS of leaving a platform edge; a jump
+  // press made in the air is buffered for JUMP_BUFFER_TICKS and consumed the
+  // moment the player lands (see the ground-jump branch below).
+  const jumpHeld = inputJump();
+  const jumpEdge = jumpHeld && !jumpPressed;
+  if (player.onGround) coyoteTicks = COYOTE_TICKS;
+  else if (coyoteTicks > 0) coyoteTicks--;
+  if (jumpBufferTicks > 0) jumpBufferTicks--;
+
+  // Ground jump is free; air jump (double jump) spends 1 power segment.
+  // A press made in the air (no power) is buffered and consumed the moment
+  // the player lands (see the platform-collision block below).
+  if (jumpEdge && (player.onGround || coyoteTicks > 0)) {
+    // Ground jump (fresh, or within coyote time after leaving an edge).
+    player.vy = JUMP_V;
+    player.onGround = false;
+    state.grounded = false;
+    coyoteTicks = 0;
+    jumpBufferTicks = 0;
+    player.airJump = false;
+    sfxJump();
+  } else if (jumpEdge && !player.airJump && state.power > 0) {
+    state.power--; // consume one tile of power
+    player.airJump = true;
+    player.vy = JUMP_V;
+    sfxAirJump();
+  } else if (jumpEdge) {
+    // Pressed in the air with no power: remember it so it can fire on landing.
+    jumpBufferTicks = JUMP_BUFFER_TICKS;
   }
-  jumpPressed = inputJump();
+  jumpPressed = jumpHeld;
 
   // Gravity
   const prevFoot = player.y; // foot position before this frame
@@ -399,6 +426,16 @@ export function update() {
         state.grounded = true;
         player.airJump = false; // air jump available again once grounded
         state.lastGroundY = p.y;
+        // Consume a jump press buffered just before landing as a ground jump.
+        if (jumpBufferTicks > 0) {
+          player.vy = JUMP_V;
+          player.onGround = false;
+          state.grounded = false;
+          coyoteTicks = 0;
+          jumpBufferTicks = 0;
+          player.airJump = false;
+          sfxJump();
+        }
         break;
       }
     }

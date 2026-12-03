@@ -163,4 +163,57 @@ describe('game simulation', () => {
     expect(state.completions).toBe(0);
     expect(state.player).toBeTruthy();
   });
+
+  test('coyote time: a jump just after leaving a platform edge still fires as a ground jump', () => {
+    frame(); // settle on the ground (onGround true, coyote window refreshed)
+    // Lift the player just above the ground with a tiny downward velocity so
+    // the next tick leaves them airborne (the coyote window stays open).
+    state.player.y = 0.5;
+    state.player.vy = -0.1;
+    update();
+    expect(state.player.onGround).toBe(false);
+
+    // Press jump within the coyote window: it must behave as a ground jump —
+    // no power spent, air-jump flag untouched.
+    tapJump();
+    expect(state.player.vy).toBeGreaterThan(0);
+    expect(state.player.airJump).toBe(false);
+    expect(state.power).toBe(0);
+  });
+
+  test('jump buffering: a press a few ticks before landing fires a ground jump on landing', () => {
+    frame(); // settle on the ground
+    // Force the player airborne and let the coyote window expire so the next
+    // press can only be buffered (airborne, no power). Rising keeps them clear
+    // of the ground platform while the 3-tick coyote window decays.
+    state.player.onGround = false;
+    state.player.y = 0.7;
+    state.player.vy = 0.5;
+    for (let i = 0; i < 4; i++) update();
+    expect(state.player.onGround).toBe(false);
+
+    // Now sit just above the ground, falling, with no power. The gap is
+    // sized so the player lands ~2 ticks after the press — while the buffer
+    // (3 ticks) is still alive.
+    state.player.y = 0.7;
+    state.player.vy = -0.1;
+    state.power = 0;
+
+    // Press jump just before landing: airborne + no power, so it is buffered
+    // (no immediate jump).
+    tapJump();
+    expect(state.player.vy).toBeLessThanOrEqual(0);
+    expect(state.player.airJump).toBe(false);
+
+    // Let the player land: the buffered press should fire a ground jump the
+    // moment they touch down.
+    let jumped = false;
+    for (let i = 0; i < 20 && !jumped; i++) {
+      update();
+      if (state.player.vy > 0) jumped = true;
+    }
+    expect(jumped).toBe(true);
+    expect(state.player.airJump).toBe(false);
+    expect(state.power).toBe(0);
+  });
 });

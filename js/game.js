@@ -8,7 +8,7 @@ import { roll, widthRange, reachRange, randColor } from './dice.js';
 import { toScreenX, toScreenY } from './canvas.js';
 import {
   elCompletions, elAltitude, powerCells, elDeath, elHints,
-  elNameRow, elLeaderboard,
+  elNameRow, elLeaderboard, elPause,
 } from './dom.js';
 import { showGameOverScreen, resetSubmitFlag } from './leaderboard.js';
 import { showTutorial, hideTutorial } from './tutorial.js';
@@ -75,6 +75,8 @@ let hudAlt = -1;
 const colCount = new Array(BAR_SLOTS).fill(0);
 /** Jump input state on the previous tick (edge detection). */
 let jumpPressed = false;
+/** Pause key (P) state on the previous tick (edge detection). */
+let pausePressed = false;
 /** Ticks a ground jump stays available after leaving a platform edge. */
 const COYOTE_TICKS = 3;
 /** Ticks a jump press made in the air is remembered before expiring. */
@@ -101,6 +103,7 @@ export function init() {
   state.paused = false;
   state.pauseTicks = 0;
   state.tutorialChecked = false;
+  hidePause();
 
   // Bar (2D grid: rows × cols, row 0 = bottom)
   state.bar = { slots: Array.from({length: BAR_ROWS}, () => new Array(BAR_SLOTS).fill(null)), anims: [], falling: [] };
@@ -111,6 +114,7 @@ export function init() {
   // Jump-feel timers (coyote time + input buffering).
   coyoteTicks = 0;
   jumpBufferTicks = 0;
+  pausePressed = false;
 
   // Platforms: ground + chain
   state.platforms = [];
@@ -152,6 +156,7 @@ export function startOrContinue() {
   if (state.paused) {
     state.paused = false;
     hideTutorial();
+    hidePause();
   } else {
     restart();
   }
@@ -335,13 +340,31 @@ export function update() {
   // resumes play. Handled before the normal restart path so the default
   // start/restart behaviour is nullified during the tutorial.
   if (inputRestart()) { keys['KeyR'] = false; startOrContinue(); }
+  // Manual pause: P freezes/unfreezes the simulation with a "PAUSED"
+  // overlay. Edge-detected so key auto-repeat does not re-toggle. It is
+  // ignored while the one-time tutorial pause is counting down
+  // (state.pauseTicks > 0) and after death, so the tutorial-pause path is
+  // left untouched.
+  if (keys['KeyP'] && !pausePressed) {
+    if (state.pauseTicks > 0) {
+      // One-time tutorial pause in progress — do not touch it.
+    } else if (state.paused) {
+      state.paused = false;
+      hidePause();
+    } else if (state.alive) {
+      state.paused = true;
+      showPause();
+    }
+  }
+  pausePressed = keys['KeyP'];
   // One-time tutorial pause: freeze the simulation for a fixed number of
   // ticks while the overlay is shown. The start control can cancel it
   // early — handled above; other keys and pointer input are ignored until
   // the countdown elapses. If the player dies on the same tick, end it at
-  // once.
+  // once. A manual pause (pauseTicks === 0) persists until P toggles it
+  // off again — only the tutorial countdown self-terminates.
   if (state.paused) {
-    if (!state.alive || --state.pauseTicks <= 0) {
+    if (!state.alive || (state.pauseTicks > 0 && --state.pauseTicks <= 0)) {
       state.paused = false;
       hideTutorial();
     }
@@ -507,6 +530,21 @@ export function update() {
     state.tutorialChecked = true;
     maybeTutorial();
   }
+}
+
+/**
+ * Shows the manual pause ("PAUSED") overlay.
+ */
+function showPause() {
+  if (elPause) elPause.style.display = 'flex';
+}
+
+/**
+ * Hides the manual pause overlay (called when the pause is released,
+ * on restart, or when the start control resumes play).
+ */
+function hidePause() {
+  if (elPause) elPause.style.display = 'none';
 }
 
 /**

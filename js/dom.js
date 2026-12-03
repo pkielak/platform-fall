@@ -20,6 +20,8 @@ export const elDeath       = document.getElementById('death');
 export const elTutorial    = document.getElementById('tutorial');
 /** Tutorial overlay: "press ... to continue" hint (view-dependent). */
 export const elTutorialHint = document.getElementById('tutorial-hint');
+/** Manual pause overlay (toggled with the P key). */
+export const elPause       = document.getElementById('pause');
 /** Game over overlay: completions value. */
 export const elDComp       = document.getElementById('d-completions');
 /** Game over overlay: max altitude value. */

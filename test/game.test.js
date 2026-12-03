@@ -1,7 +1,9 @@
 // Functional (black-box + seam) tests for the game simulation.
 import { test, describe, beforeEach, expect } from 'vitest';
 import { init, update, restart, state } from '../js/game.js';
-import { elCompletions, elAltitude, elDeath, elDComp, elDAlt } from '../js/dom.js';
+import { elCompletions, elAltitude, elDeath, elDComp, elDAlt, elPause, elTutorial } from '../js/dom.js';
+import { showTutorial } from '../js/tutorial.js';
+import { TUTORIAL_PAUSE_TICKS } from '../js/constants.js';
 import { keyPress, keyRelease } from './helpers/setup.js';
 
 /**
@@ -179,6 +181,96 @@ describe('game simulation', () => {
     expect(state.player.vy).toBeGreaterThan(0);
     expect(state.player.airJump).toBe(false);
     expect(state.power).toBe(0);
+  });
+
+  test('P toggles the pause with the PAUSED overlay', () => {
+    frame();                                // settle onto the ground
+    keyPress('KeyP');
+    frame();                                // rising edge -> pause
+    expect(state.paused).toBe(true);
+    expect(elPause.style.display).toBe('flex');
+
+    // While paused the simulation is frozen.
+    const y = state.player.y;
+    frame();
+    expect(state.player.y).toBe(y);
+
+    keyRelease('KeyP');
+    frame();                                // release observed -> latch resets
+    keyPress('KeyP');
+    frame();                                // next rising edge -> resume
+    expect(state.paused).toBe(false);
+    expect(elPause.style.display).toBe('none');
+    keyRelease('KeyP');
+  });
+
+  test('holding P down toggles the pause only once (no auto-repeat toggling)', () => {
+    frame();
+    keyPress('KeyP');
+    for (let i = 0; i < 10; i++) frame();  // key auto-repeat: same key still held
+    expect(state.paused).toBe(true);
+    keyRelease('KeyP');
+  });
+
+  test('P does not interfere with the one-time tutorial pause (pauseTicks path)', () => {
+    // Seam: enter the tutorial-paused state directly (overlay + countdown).
+    showTutorial();
+    state.paused = true;
+    state.pauseTicks = TUTORIAL_PAUSE_TICKS;
+
+    keyPress('KeyP');                       // pressed while the countdown runs
+    for (let i = 0; i < TUTORIAL_PAUSE_TICKS; i++) update();
+    expect(state.paused).toBe(false);       // countdown ended exactly as before
+    expect(elTutorial.style.display).toBe('none');
+
+    // The held P produced no toggle; releasing + pressing again works now.
+    keyRelease('KeyP');
+    frame();                                // release observed -> latch resets
+    keyPress('KeyP');
+    frame();
+    expect(state.paused).toBe(true);
+    expect(elPause.style.display).toBe('flex');
+    keyRelease('KeyP');
+  });
+
+  test('P has no effect after death', () => {
+    elDeath.style.display = 'none';
+    state.player.y = -11;                   // well below the camera (camera.y = 0)
+    state.player.vy = -1;
+    update();
+    expect(state.alive).toBe(false);
+
+    keyPress('KeyP');
+    frame();
+    expect(state.paused).toBe(false);
+    expect(elPause.style.display).toBe('none');
+    keyRelease('KeyP');
+  });
+
+  test('the start control resumes a manual pause (existing behaviour kept)', () => {
+    frame();
+    keyPress('KeyP');
+    frame();
+    expect(state.paused).toBe(true);
+    keyRelease('KeyP');
+
+    keyPress('KeyR');
+    frame();
+    expect(state.paused).toBe(false);
+    expect(elPause.style.display).toBe('none');
+    keyRelease('KeyR');
+  });
+
+  test('restart() clears a manual pause and hides the overlay', () => {
+    frame();
+    keyPress('KeyP');
+    frame();
+    expect(state.paused).toBe(true);
+    keyRelease('KeyP');
+
+    restart();
+    expect(state.paused).toBe(false);
+    expect(elPause.style.display).toBe('none');
   });
 
   test('jump buffering: a press a few ticks before landing fires a ground jump on landing', () => {

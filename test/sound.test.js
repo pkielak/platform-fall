@@ -55,13 +55,13 @@ class FakeAudioContext {
   createGain() { return new FakeGainNode(); }
 }
 
-let unlockAudio, sfxJump, sfxAirJump, sfxLanding, sfxLine, sfxPower;
+let unlockAudio, sfxJump, sfxAirJump, sfxLanding, sfxLine, sfxPower, sfxDeath;
 let isMuted, toggleMute;
 
 beforeAll(async () => {
   globalThis.window.AudioContext = FakeAudioContext;
   ({ unlockAudio, sfxJump, sfxAirJump, sfxLanding, sfxLine, sfxPower,
-       isMuted, toggleMute } =
+       sfxDeath, isMuted, toggleMute } =
     await import('../js/sound.js'));
   unlockAudio(); // create the (cached) context once, like a first keypress
   delete globalThis.window.AudioContext;
@@ -147,9 +147,19 @@ describe('sfx wave shapes & frequencies', () => {
     expect(o.frequency.ramps[0].v).toBe(880);
   });
 
+  test('death: descending sine sweep 300→80 Hz, ~0.5 s', () => {
+    sfxDeath();
+    const o = lastOsc();
+    expect(o.type).toBe('sine');
+    expect(o.frequency.sets[0].v).toBe(300);
+    expect(o.frequency.ramps[0].v).toBe(80);
+    expect(o.stopTime - o.startTime).toBeCloseTo(0.5, 5);
+    expect(o.connections[0] instanceof FakeGainNode).toBe(true);
+  });
+
   test('every tone uses a decay envelope and stops its oscillator', () => {
     const before = created.length;
-    sfxJump(); sfxAirJump(); sfxLanding(); sfxLine(); sfxPower();
+    sfxJump(); sfxAirJump(); sfxLanding(); sfxLine(); sfxPower(); sfxDeath();
     for (const o of created.slice(before)) {
       const g = o.connections[0];
       expect(g.gain.sets.length).toBe(1);

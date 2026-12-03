@@ -147,3 +147,11 @@ export function sfxLine() {
 export function sfxPower() {
   tone({ type: 'sawtooth', from: 440, to: 880, dur: 0.15, gain: 0.5 });
 }
+
+/**
+ * Game over: short descending sine sweep (300→80 Hz, ~0.5 s) — a somber
+ * "wooo" as the run ends.
+ */
+export function sfxDeath() {
+  tone({ type: 'sine', from: 300, to: 80, dur: 0.5 });
+}

@@ -15,7 +15,7 @@ import { showTutorial, hideTutorial } from './tutorial.js';
 import {
   inputLeft, inputRight, inputJump, inputRestart, keys,
 } from './input.js';
-import { sfxJump, sfxAirJump, sfxLanding, sfxLine, sfxPower } from './sound.js';
+import { sfxJump, sfxAirJump, sfxLanding, sfxLine, sfxPower, sfxDeath } from './sound.js';
 
 // ─── Game State ─────────────────────────────────────────────
 
@@ -449,6 +449,7 @@ export function update() {
   // is world y = camera.y)
   if (player.y < camera.y) {
     state.alive = false;
+    sfxDeath(); // game-over SFX: short descending sine sweep
     showGameOverScreen(state.completions, state.maxAlt);
     elDeath.style.display = 'flex';
     elHints.style.opacity = '0';

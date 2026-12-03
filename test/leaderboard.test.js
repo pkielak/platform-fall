@@ -4,7 +4,7 @@ import {
   calcScore, renderLeaderboard, submitName, resetSubmitFlag,
   showGameOverScreen, loadLeaderboard, getBestScore, updateBestHud,
 } from '../js/leaderboard.js';
-import { elNameRow, elLeaderboard, elDComp, elDAlt, elBest, elDNewRecord } from '../js/dom.js';
+import { elNameRow, elNameInput, elLeaderboard, elDComp, elDAlt, elBest, elDNewRecord } from '../js/dom.js';
 import { setName } from './helpers/setup.js';
 
 const LB_KEY = 'platformfall_leaderboard';
@@ -130,6 +130,28 @@ describe('best HUD updates on submit', () => {
     seedLb([{ name: 'old', score: 42 }]);
     showGameOverScreen(0, 1); // score 1, does not make the board
     expect(elBest.textContent).toBe('best: 42');
+  });
+});
+
+describe('remembered player name', () => {
+  beforeEach(() => { localStorage.clear(); resetSubmitFlag(); });
+
+  test('submitName persists the submitted name to localStorage', () => {
+    showGameOverScreen(1, 100); // score 200
+    setName('Ada');
+    submitName();
+    expect(localStorage.getItem('platformfall_last_name')).toBe('Ada');
+  });
+
+  test('showGameOverScreen prefills the name input with the last name', () => {
+    localStorage.setItem('platformfall_last_name', 'Ada');
+    showGameOverScreen(1, 100); // score 200, qualifies on an empty board
+    expect(elNameInput.value).toBe('Ada');
+  });
+
+  test('name input starts empty when no name has been stored', () => {
+    showGameOverScreen(1, 100); // score 200
+    expect(elNameInput.value).toBe('');
   });
 });
 

@@ -6,8 +6,26 @@ import {
 
 /** localStorage key for the leaderboard entries. */
 const LB_KEY  = 'platformfall_leaderboard';
+/** localStorage key for the last submitted player name. */
+const NAME_KEY = 'platformfall_last_name';
 /** Maximum number of leaderboard entries kept. */
 const LB_MAX  = 10;
+
+/**
+ * Returns the last submitted player name, or '' when none is stored.
+ * @returns {string} The remembered player name.
+ */
+function loadLastname() {
+  try { return localStorage.getItem(NAME_KEY) || ''; } catch { return ''; }
+}
+
+/**
+ * Persists the last submitted player name.
+ * @param {string} name - Player name to remember.
+ */
+function saveLastname(name) {
+  try { localStorage.setItem(NAME_KEY, name); } catch {}
+}
 
 /**
  * Loads the leaderboard from localStorage, sorted by score descending.
@@ -155,7 +173,7 @@ export function showGameOverScreen(completions, altitude) {
 
   if (qualifies(entries, score)) {
     elNameRow.style.display = 'flex';
-    elNameInput.value = '';
+    elNameInput.value = loadLastname();
     submitted = false;
     elLeaderboard.innerHTML = '';
   } else {
@@ -174,6 +192,7 @@ export function submitName() {
   submitted = true;
   const name = elNameInput.value.trim() || 'anon';
   pendingName = name;
+  saveLastname(name);
   addScore(name, pendingScore);
   elNameRow.style.display = 'none';
   renderLeaderboard(name);

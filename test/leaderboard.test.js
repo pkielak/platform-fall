@@ -2,9 +2,9 @@
 import { test, describe, beforeEach, expect } from 'vitest';
 import {
   calcScore, renderLeaderboard, submitName, resetSubmitFlag,
-  showGameOverScreen, loadLeaderboard,
+  showGameOverScreen, loadLeaderboard, getBestScore, updateBestHud,
 } from '../js/leaderboard.js';
-import { elNameRow, elLeaderboard, elDComp, elDAlt } from '../js/dom.js';
+import { elNameRow, elLeaderboard, elDComp, elDAlt, elBest, elDNewRecord } from '../js/dom.js';
 import { setName } from './helpers/setup.js';
 
 const LB_KEY = 'platformfall_leaderboard';
@@ -65,6 +65,71 @@ describe('game over screen', () => {
     elNameRow.style.display = 'flex';
     showGameOverScreen(0, 1); // score 1, far below the board
     expect(elNameRow.style.display).toBe('none');
+  });
+});
+
+describe('best score HUD', () => {
+  beforeEach(() => { localStorage.clear(); resetSubmitFlag(); });
+
+  test('getBestScore returns 0 when the board is empty', () => {
+    expect(getBestScore()).toBe(0);
+  });
+
+  test('getBestScore returns the top entry score', () => {
+    seedLb([{ name: 'a', score: 10 }, { name: 'b', score: 99 }, { name: 'c', score: 42 }]);
+    expect(getBestScore()).toBe(99);
+  });
+
+  test('updateBestHud writes the current best into the HUD', () => {
+    seedLb([{ name: 'a', score: 77 }]);
+    updateBestHud();
+    expect(elBest.textContent).toBe('best: 77');
+  });
+
+  test('updateBestHud shows best: 0 when there is no board', () => {
+    updateBestHud();
+    expect(elBest.textContent).toBe('best: 0');
+  });
+});
+
+describe('new record flag', () => {
+  beforeEach(() => { localStorage.clear(); resetSubmitFlag(); });
+
+  test('flags a new record when the score beats the previous best', () => {
+    seedLb([{ name: 'a', score: 50 }]);
+    showGameOverScreen(1, 100); // score 200 > 50
+    expect(elDNewRecord.textContent).toBe('New record!');
+    expect(elDNewRecord.style.display).not.toBe('none');
+  });
+
+  test('flags a new record on an empty board', () => {
+    showGameOverScreen(0, 5); // score 5, no prior best
+    expect(elDNewRecord.textContent).toBe('New record!');
+  });
+
+  test('does not flag a record when the score does not beat the best', () => {
+    seedLb([{ name: 'a', score: 999 }]);
+    showGameOverScreen(0, 1); // score 1 < 999
+    expect(elDNewRecord.textContent).toBe('');
+    expect(elDNewRecord.style.display).toBe('none');
+  });
+});
+
+describe('best HUD updates on submit', () => {
+  beforeEach(() => { localStorage.clear(); resetSubmitFlag(); });
+
+  test('submitName refreshes the best HUD with the new entry', () => {
+    seedLb([{ name: 'old', score: 10 }]);
+    showGameOverScreen(1, 100); // score 200
+    setName('Ada');
+    submitName();
+    expect(elBest.textContent).toBe('best: 200');
+  });
+
+  test('showGameOverScreen refreshes the best HUD from the current board', () => {
+    seedLb([{ name: 'old', score: 42 }]);
+    showGameOverScreen(0, 1); // score 1, does not make the board
+    expect(elBest.textContent).toBe('best: 42');
   });
 });
 

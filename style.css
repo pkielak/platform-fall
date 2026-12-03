@@ -92,6 +92,7 @@
   }
   #completions { position: absolute; top: 12px; right: 14px; font-size: 18px; }
   #altitude { position: absolute; top: 35px; right: 14px; font-size: 17px; }
+  #best { position: absolute; top: 58px; right: 14px; font-size: 16px; }
   #power {
     position: absolute; top: 12px; left: 14px; z-index: 5;
     display: flex; flex-direction: column; align-items: flex-start; gap: 6px;
@@ -155,6 +156,8 @@
   }
   #death h1 { font-size: 40px; letter-spacing: 8px; }
   #death p { font-size: 16px; letter-spacing: 1px; }
+  .d-newrecord { color: #f5a623; font-size: 20px; letter-spacing: 2px; text-transform: uppercase; text-shadow: 0 0 10px rgba(245,166,35,.6); }
+  .d-newrecord:empty { display: none; }
   #restart-btn {
     padding: 11px 30px; font-size: 15px; font-weight: bold; letter-spacing: 2px;
     font-family: 'Courier New', monospace;
@@ -276,6 +279,7 @@
     #screen { border-width: 2px; }
     #completions { top: 8px; right: 8px; font-size: 13px; }
     #altitude { top: 27px; right: 8px; font-size: 12px; }
+    #best { top: 45px; right: 8px; font-size: 11px; }
     #power-label { font-size: 13px; }
     .p-cell { width: 12px; height: 14px; }
     #install-btn { top: 48px; right: 8px; font-size: 10px; padding: 4px 8px; }

@@ -6,6 +6,8 @@ export const gameCanvas    = document.getElementById('game');
 export const elCompletions = document.getElementById('completions');
 /** HUD element showing the max altitude. */
 export const elAltitude    = document.getElementById('altitude');
+/** HUD element showing the player's best (top leaderboard) score. */
+export const elBest        = document.getElementById('best');
 /** HUD element showing the power bar label. */
 export const elPowerLabel  = document.getElementById('power-label');
 /** Power bar segment cells. */
@@ -30,6 +32,8 @@ export const elTouchRstBtn = document.getElementById('btn-restart');
 export const elHints       = document.getElementById('hints');
 /** Game over overlay: final score value. */
 export const elDScore      = document.getElementById('d-score');
+/** Game over overlay: "New record!" line (shown when the score beats the best). */
+export const elDNewRecord  = document.getElementById('d-newrecord');
 /** Game over overlay: name input row. */
 export const elNameRow     = document.getElementById('name-input-row');
 /** Game over overlay: name input field. */

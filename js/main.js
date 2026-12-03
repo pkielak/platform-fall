@@ -3,7 +3,7 @@ import { init, update, startOrContinue } from './game.js';
 import { draw } from './render.js';
 import { reportFrameTime } from './canvas.js';
 import { pollGamepad } from './input.js';
-import { submitName } from './leaderboard.js';
+import { submitName, updateBestHud } from './leaderboard.js';
 import { isMuted, toggleMute } from './sound.js';
 import { elRestartBtn, elTouchRstBtn, elNameInput, elSubmitName, elBoot, elMuteBtn } from './dom.js';
 import './pwa.js';
@@ -82,4 +82,5 @@ function loop(timestamp) {
 }
 
 init();
+updateBestHud();
 loop();

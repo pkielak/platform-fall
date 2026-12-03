@@ -7,3 +7,6 @@ coverage/
 # editor / OS
 .DS_Store
 *.log
+
+# agent harness
+.2pizzas/

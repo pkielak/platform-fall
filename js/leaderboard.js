@@ -1,7 +1,7 @@
 // ─── Leaderboard (localStorage) ─────────────────────────────
 import {
   elDComp, elDAlt, elDScore, elNameRow, elNameInput,
-  elLeaderboard,
+  elLeaderboard, elBest, elDNewRecord,
 } from './dom.js';
 
 /** localStorage key for the leaderboard entries. */
@@ -45,6 +45,22 @@ function saveLeaderboard(entries) {
  */
 export function calcScore(completions, altitude) {
   return completions * 100 + altitude;
+}
+
+/**
+ * Returns the top score on the leaderboard, or 0 when it is empty.
+ * @returns {number} The best (highest) recorded score.
+ */
+export function getBestScore() {
+  const entries = loadLeaderboard();
+  return entries.length > 0 ? entries[0].score : 0;
+}
+
+/**
+ * Writes the current best score into the HUD (`best: N`).
+ */
+export function updateBestHud() {
+  elBest.textContent = 'best: ' + getBestScore();
 }
 
 /**
@@ -128,7 +144,15 @@ export function showGameOverScreen(completions, altitude) {
   elDAlt.textContent  = 'Max altitude: ' + altitude + 'm';
   elDScore.textContent = 'Score: ' + score;
 
+  // Flag a new record when the score beats the previous best (top of the
+  // board before this game is recorded). Refresh the HUD best too.
   const entries = loadLeaderboard();
+  const prevBest = entries.length > 0 ? entries[0].score : 0;
+  const isRecord = score > prevBest;
+  elDNewRecord.textContent = isRecord ? 'New record!' : '';
+  elDNewRecord.style.display = isRecord ? 'block' : 'none';
+  elBest.textContent = 'best: ' + prevBest;
+
   if (qualifies(entries, score)) {
     elNameRow.style.display = 'flex';
     elNameInput.value = '';
@@ -153,4 +177,5 @@ export function submitName() {
   addScore(name, pendingScore);
   elNameRow.style.display = 'none';
   renderLeaderboard(name);
+  updateBestHud();
 }

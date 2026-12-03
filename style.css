@@ -124,6 +124,19 @@
   }
   #install-btn:hover { background: #33421f; }
   #install-btn:active { transform: translateY(2px); box-shadow: 0 1px 0 #141c0e; }
+  /* SFX mute toggle (touch users; `M` key works for everyone).
+     Must be a direct child of #screen, not #hud: #hud has zero height
+     (all its children are absolutely positioned), so `bottom: 12px` there
+     would place the button above the visible area and #screen clips it. */
+  #mute-btn {
+    position: absolute; bottom: 12px; left: 14px; z-index: 6; pointer-events: auto;
+    font-size: 16px; line-height: 1;
+    background: #28331c; color: #d3e4a8; border: 2px solid #141c0e; border-radius: 4px;
+    padding: 6px 8px; cursor: pointer;
+    box-shadow: 0 3px 0 #141c0e;
+  }
+  #mute-btn:hover { background: #33421f; }
+  #mute-btn:active { transform: translateY(2px); box-shadow: 0 1px 0 #141c0e; }
 
   /* Game over (on the LCD) */
   #death {

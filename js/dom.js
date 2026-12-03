@@ -40,3 +40,5 @@ export const elSubmitName  = document.getElementById('submit-name-btn');
 export const elLeaderboard = document.getElementById('leaderboard');
 /** PWA install prompt button. */
 export const elInstall     = document.getElementById('install-btn');
+/** HUD mute (SFX toggle) button. */
+export const elMuteBtn     = document.getElementById('mute-btn');

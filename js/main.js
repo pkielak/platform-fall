@@ -4,7 +4,8 @@ import { draw } from './render.js';
 import { reportFrameTime } from './canvas.js';
 import { pollGamepad } from './input.js';
 import { submitName } from './leaderboard.js';
-import { elRestartBtn, elTouchRstBtn, elNameInput, elSubmitName, elBoot } from './dom.js';
+import { isMuted, toggleMute } from './sound.js';
+import { elRestartBtn, elTouchRstBtn, elNameInput, elSubmitName, elBoot, elMuteBtn } from './dom.js';
 import './pwa.js';
 
 // ─── UI bindings ────────────────────────────────────────────
@@ -13,6 +14,30 @@ elTouchRstBtn.addEventListener('touchstart', e => { e.preventDefault(); startOrC
 elSubmitName.addEventListener('click', submitName);
 elSubmitName.addEventListener('touchstart', e => { e.preventDefault(); submitName(); });
 elNameInput.addEventListener('keydown', e => { if (e.key === 'Enter') submitName(); });
+
+// SFX mute: the `M` key and the HUD button (touch users) share one code
+// path so the icon always reflects the current state. The icon flips
+// between a speaker and a muted speaker.
+/**
+ * Toggles the mute state and refreshes the HUD icon.
+ */
+function toggleMuteAndRefresh() { toggleMute(); updateMuteIcon(); }
+/**
+ * Updates the mute button icon to reflect the current mute state.
+ */
+function updateMuteIcon() {
+  elMuteBtn.textContent = isMuted() ? '\u{1F507}' : '\u{1F50A}';
+  // Announce the state (not just the action) to screen readers.
+  elMuteBtn.setAttribute('aria-label', isMuted() ? 'Unmute sound' : 'Mute sound');
+}
+elMuteBtn.addEventListener('click', toggleMuteAndRefresh);
+window.addEventListener('keydown', e => {
+  // Same guard as the game keys in input.js: never fire while a text input
+  // has focus. `!e.repeat` prevents auto-repeat toggling.
+  if (e.target && e.target.tagName === 'INPUT') return;
+  if (e.code === 'KeyM' && !e.repeat) toggleMuteAndRefresh();
+});
+updateMuteIcon();
 
 // ─── Game Loop (fixed timestep 60fps) ───────────────────────
 

@@ -11,6 +11,25 @@ let ctx = null;
 /** Master gain node all SFX route through (keeps overall volume tasteful). */
 let master = null;
 
+/** Peak value the master gain is set to when unmuted. */
+const MASTER_GAIN = 0.25;
+/** localStorage key persisting the mute preference across sessions. */
+const MUTE_KEY = 'pf-muted';
+/** Whether SFX are currently silenced (restored from localStorage on load). */
+let muted = false;
+
+/**
+ * Restores the persisted mute preference (if any) from localStorage.
+ * Safe to call in environments without localStorage (no-op).
+ */
+function loadMute() {
+  try {
+    muted = typeof localStorage !== 'undefined'
+      && localStorage.getItem(MUTE_KEY) === '1';
+  } catch { muted = false; }
+}
+loadMute();
+
 /**
  * Creates (or resumes) the shared AudioContext. Must be called from a
  * user-gesture handler (keydown / touchstart) to satisfy autoplay policy.
@@ -23,11 +42,44 @@ export function unlockAudio() {
     if (!AC) return;
     ctx = new AC();
     master = ctx.createGain();
-    master.gain.value = 0.25;
+    master.gain.value = muted ? 0 : MASTER_GAIN;
     master.connect(ctx.destination);
   }
   if (ctx.state === 'suspended') ctx.resume();
 }
+
+/**
+ * @returns {boolean} Whether SFX are currently muted.
+ */
+export function isMuted() { return muted; }
+
+/**
+ * Sets the mute state, persisting it to localStorage and updating the
+ * master gain (0 while muted) so any in-flight tones are silenced too.
+ * @param {boolean} v - New mute state.
+ */
+export function setMuted(v) {
+  muted = !!v;
+  try {
+    if (typeof localStorage !== 'undefined') {
+      localStorage.setItem(MUTE_KEY, muted ? '1' : '0');
+    }
+  } catch { /* localStorage unavailable: mute is session-only */ }
+  if (master) {
+    // Short linear ramp: a hard 0↔0.25 gain jump can produce an audible
+    // click (notably on unmute while a tone is playing).
+    const now = ctx.currentTime;
+    master.gain.cancelScheduledValues(now);
+    master.gain.setValueAtTime(master.gain.value, now);
+    master.gain.linearRampToValueAtTime(muted ? 0 : MASTER_GAIN, now + 0.05);
+  }
+}
+
+/**
+ * Flips the mute state (used by the `M` key and the HUD button).
+ * @returns {boolean} The new mute state.
+ */
+export function toggleMute() { setMuted(!muted); return muted; }
 
 /**
  * Plays a single oscillator tone with an optional pitch sweep and an
@@ -41,7 +93,7 @@ export function unlockAudio() {
  * @param {number} [o.gain] - Peak gain relative to the master gain (default: 1).
  */
 function tone({ type, from, to, dur, delay = 0, gain = 1 }) {
-  if (!ctx || ctx.state !== 'running') return;
+  if (!ctx || ctx.state !== 'running' || muted) return;
   const t0 = ctx.currentTime + delay;
   const osc = ctx.createOscillator();
   const g = ctx.createGain();

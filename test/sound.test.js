@@ -5,7 +5,7 @@
 // the frequency/gain automation scheduled on it, letting us assert on
 // wave shape, frequencies, and timing without any real audio hardware.
 
-import { test, describe, expect, beforeAll } from 'vitest';
+import { test, describe, expect, beforeAll, beforeEach } from 'vitest';
 
 /** Recorded oscillators across all tests. */
 const created = [];
@@ -14,9 +14,11 @@ const contexts = [];
 let resumeCount = 0;
 
 class FakeParam {
-  constructor() { this.value = 0; this.sets = []; this.ramps = []; }
+  constructor() { this.value = 0; this.sets = []; this.ramps = []; this.cancels = []; }
   setValueAtTime(v, t) { this.value = v; this.sets.push({ v, t }); }
   exponentialRampToValueAtTime(v, t) { this.ramps.push({ v, t }); }
+  linearRampToValueAtTime(v, t) { this.ramps.push({ v, t }); }
+  cancelScheduledValues(t) { this.cancels.push(t); }
 }
 
 class FakeNode {
@@ -54,10 +56,12 @@ class FakeAudioContext {
 }
 
 let unlockAudio, sfxJump, sfxAirJump, sfxLanding, sfxLine, sfxPower;
+let isMuted, toggleMute;
 
 beforeAll(async () => {
   globalThis.window.AudioContext = FakeAudioContext;
-  ({ unlockAudio, sfxJump, sfxAirJump, sfxLanding, sfxLine, sfxPower } =
+  ({ unlockAudio, sfxJump, sfxAirJump, sfxLanding, sfxLine, sfxPower,
+       isMuted, toggleMute } =
     await import('../js/sound.js'));
   unlockAudio(); // create the (cached) context once, like a first keypress
   delete globalThis.window.AudioContext;
@@ -152,6 +156,55 @@ describe('sfx wave shapes & frequencies', () => {
       expect(g.gain.ramps.length).toBe(1);
       expect(g.gain.ramps[0].v).toBeLessThan(0.01); // decays to ~silence
       expect(o.stopCalls).toBe(1); // no leaked oscillators
+    }
+  });
+});
+
+describe('mute toggle', () => {
+  // Reset shared module state so each test starts from a known baseline,
+  // independent of test execution order.
+  beforeEach(() => {
+    localStorage.removeItem('pf-muted');
+    if (isMuted()) toggleMute();
+  });
+
+  test('starts unmuted', () => {
+    expect(isMuted()).toBe(false);
+  });
+
+  test('toggleMute silences tones while muted, restores them when unmuted', () => {
+    const ctx = contexts[0];
+    ctx.state = 'running';
+    toggleMute();
+    expect(isMuted()).toBe(true);
+
+    const before = created.length;
+    sfxJump(); sfxLine();
+    expect(created.length).toBe(before); // muted: nothing scheduled
+
+    toggleMute();
+    expect(isMuted()).toBe(false);
+    sfxJump();
+    expect(created.length).toBe(before + 1); // unmuted: plays again
+  });
+
+  test('mute state persists to localStorage', () => {
+    toggleMute();
+    expect(localStorage.getItem('pf-muted')).toBe('1');
+    toggleMute();
+    expect(localStorage.getItem('pf-muted')).toBe('0');
+  });
+
+  test('starts muted when a muted preference was persisted (loadMute)', async () => {
+    localStorage.setItem('pf-muted', '1');
+    try {
+      // The query string makes Vite treat this as a distinct module, so it
+      // is re-evaluated from scratch and its top-level loadMute() runs
+      // against the seeded localStorage, like a fresh page load.
+      const fresh = await import('../js/sound.js?load-mute-test');
+      expect(fresh.isMuted()).toBe(true);
+    } finally {
+      localStorage.removeItem('pf-muted');
     }
   });
 });
